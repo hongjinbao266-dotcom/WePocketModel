@@ -1,10 +1,12 @@
 # WePM Receipt Auditor
 
-`receipt-auditor` is a small, air-gapped expense-review workbench built with WePocketModel. It turns receipt images and a local policy file into an evidence-first review report. The demo keeps one WePM checkpoint resident and uses its three capability families in one workflow:
+`receipt-auditor` is a small, air-gapped expense-review Agent built with WePocketModel. It turns receipt images and a local policy file into an evidence-first review report. A bounded state machine chooses whether to retrieve more evidence, verify a duplicate, or request human review. The demo keeps one WePM checkpoint resident and uses its three capability families in one workflow:
 
 - **Generation** extracts merchant, date, amount, currency, category and a short source quote.
 - **Embedding** retrieves similar historical receipts and flags likely duplicates.
 - **Decision** returns typed `pass`, `review` or `reject` probabilities.
+
+The duplicate detector uses a hybrid score that combines dense similarity, lexical overlap, merchant equality, amount equality and date proximity. The Agent records every route and stops after a fixed step budget.
 
 A deterministic policy layer validates required fields and amount limits before a result is shown. This keeps the reasons inspectable and leaves the final financial decision with a human reviewer.
 
@@ -21,6 +23,14 @@ python demos/receipt-auditor/app.py preview --output /tmp/receipt-report.html
 ```
 
 The command also writes `/tmp/receipt-report.json` and `/tmp/receipt-report.csv`. Expected examples include a duplicate `review` result for the two Shenzhen Bay coffee receipts, a `reject` result for the office receipt above the policy limit, and a `reject` result for the receipt with a missing date.
+
+Run the deterministic evaluation to inspect the routing and retrieval metrics:
+
+```bash
+python demos/receipt-auditor/scripts/evaluate.py
+```
+
+The bundled six-case fixture reports status accuracy, duplicate Recall@3 and the number of Agent steps per receipt. The same evaluator can be pointed at a larger labeled fixture set when real WePM inference is enabled.
 
 ## Run with WePocketModel
 
@@ -48,7 +58,7 @@ receipt image
     ├─ WePM Embed → historical receipt candidates
     └─ WePM Decision → pass / review / reject probabilities
                          │
-                         └─ HTML, JSON and CSV-friendly report
+                         └─ bounded Agent route → HTML, JSON and CSV report
 ```
 
 ## Evaluation plan

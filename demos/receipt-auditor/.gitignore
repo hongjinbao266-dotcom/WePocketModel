@@ -3,3 +3,5 @@ tests/__pycache__/
 docs/receipt-report.html
 docs/receipt-report.json
 docs/receipt-report.csv
+docs/evaluation-preview.html
+docs/evaluation-report.json

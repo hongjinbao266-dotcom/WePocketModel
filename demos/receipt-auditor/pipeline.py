@@ -75,6 +75,7 @@ class AuditResult:
     status_probabilities: dict[str, float] = field(default_factory=dict)
     decision_reason: str = ""
     timings: dict[str, float] = field(default_factory=dict)
+    agent_trace: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         value = asdict(self)
@@ -149,7 +150,23 @@ def validate_policy(fact: ReceiptFact, policy: dict[str, Any]) -> list[Finding]:
     return findings
 
 
-def _similar_reason(current: ReceiptFact, other: ReceiptFact, score: float) -> str:
+def _lexical_score(current: ReceiptFact, other: ReceiptFact) -> float:
+    left = set(_fact_text(current).casefold().split())
+    right = set(_fact_text(other).casefold().split())
+    if not left or not right:
+        return 0.0
+    return len(left & right) / len(left | right)
+
+
+def _date_score(current: ReceiptFact, other: ReceiptFact) -> float:
+    left, right = _date_value(current.receipt_date), _date_value(other.receipt_date)
+    if left is None or right is None:
+        return 0.0
+    distance = abs((left - right).days)
+    return 1.0 if distance == 0 else (0.5 if distance <= 2 else 0.0)
+
+
+def _similar_reason(current: ReceiptFact, other: ReceiptFact, score: float, lexical: float, date_score: float) -> str:
     parts: list[str] = []
     if current.merchant.casefold() == other.merchant.casefold():
         parts.append("same merchant")
@@ -158,6 +175,8 @@ def _similar_reason(current: ReceiptFact, other: ReceiptFact, score: float) -> s
     if current.receipt_date == other.receipt_date:
         parts.append("same date")
     parts.append(f"embedding={score:.2f}")
+    parts.append(f"lexical={lexical:.2f}")
+    parts.append(f"date={date_score:.2f}")
     return ", ".join(parts)
 
 
@@ -197,11 +216,13 @@ class ReceiptAuditor:
             if other.receipt_id == fact.receipt_id:
                 continue
             semantic = max(0.0, _cosine(current, vector))
+            lexical = _lexical_score(fact, other)
             merchant = 1.0 if fact.merchant.casefold() == other.merchant.casefold() else 0.0
             amount = 1.0 if abs(fact.amount - other.amount) < 0.01 else 0.0
-            score = 0.70 * semantic + 0.20 * merchant + 0.10 * amount
+            date_score = _date_score(fact, other)
+            score = 0.55 * semantic + 0.20 * lexical + 0.15 * merchant + 0.05 * amount + 0.05 * date_score
             if score >= float(self.policy.get("duplicate_review_threshold", 0.78)):
-                matches.append(SimilarReceipt(other.receipt_id, other.merchant, other.amount, other.receipt_date, round(score, 4), _similar_reason(fact, other, semantic)))
+                matches.append(SimilarReceipt(other.receipt_id, other.merchant, other.amount, other.receipt_date, round(score, 4), _similar_reason(fact, other, semantic, lexical, date_score)))
         return sorted(matches, key=lambda item: item.score, reverse=True)[:3]
 
     def _decide(self, fact: ReceiptFact, findings: list[Finding], similar: list[SimilarReceipt]) -> tuple[str, dict[str, float], str]:

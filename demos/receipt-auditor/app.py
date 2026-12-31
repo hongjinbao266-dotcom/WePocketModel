@@ -23,6 +23,7 @@ if str(DEMO_DIR) not in sys.path:
     sys.path.insert(0, str(DEMO_DIR))
 
 from engine import create_backend
+from agent import ReceiptAuditAgent
 from pipeline import AuditResult, ReceiptAuditor, ReceiptFact, load_policy
 
 
@@ -78,6 +79,7 @@ def render_html(results: list[AuditResult], output: Path) -> None:
         facts = result.facts
         findings = "".join(f"<li class='{html.escape(item.severity)}'><b>{html.escape(item.code)}</b> {html.escape(item.message)}</li>" for item in result.findings) or "<li class='ok'>No policy findings</li>"
         similar = "".join(f"<li>{html.escape(item.receipt_id)} · {html.escape(item.merchant)} · score {item.score:.2f} · {html.escape(item.reason)}</li>" for item in result.similar) or "<li>No similar receipt above threshold</li>"
+        steps = " → ".join(html.escape(step["name"]) for step in result.agent_trace.get("steps", [])) or "fixed pipeline"
         cards.append(f"""
         <article class='card'>
           <div class='receipt'><img src='{_data_uri(Path(result.image))}' alt='receipt'></div>
@@ -85,6 +87,7 @@ def render_html(results: list[AuditResult], output: Path) -> None:
           <h2>{html.escape(facts.merchant or 'Unknown merchant')}</h2>
           <dl><dt>Date</dt><dd>{html.escape(facts.receipt_date or 'missing')}</dd><dt>Total</dt><dd>{facts.currency} {facts.amount:.2f}</dd><dt>Category</dt><dd>{html.escape(facts.category)}</dd></dl>
           <h3>Policy findings</h3><ul>{findings}</ul><h3>Similar receipts</h3><ul>{similar}</ul>
+          <h3>Agent route</h3><p class='reason'>{steps}</p>
           <p class='reason'>{html.escape(result.decision_reason)}</p>
           </div>
         </article>""")
@@ -101,7 +104,8 @@ def audit_preview(output: Path) -> list[AuditResult]:
     backend = PreviewBackend()
     history: list[tuple[Path, ReceiptFact]] = [(path, ReceiptFact.from_mapping(manifest[path.name], receipt_id=path.stem)) for path in paths]
     auditor = ReceiptAuditor(backend, policy, history=history)
-    results = [auditor.audit(path, fixture=manifest[path.name]) for path in paths]
+    agent = ReceiptAuditAgent(auditor)
+    results = [agent.run(path, fixture=manifest[path.name])[0] for path in paths]
     render_html(results, output)
     return results
 
@@ -127,7 +131,8 @@ def main() -> int:
         facts = _manifest()
         history = [(path, ReceiptFact.from_mapping(facts[path.name], receipt_id=path.stem)) for path in args.image if path.name in facts]
         auditor = ReceiptAuditor(backend, policy, history=history)
-        results = [auditor.audit(path, fixture=facts.get(path.name) if args.mock else None) for path in args.image]
+        agent = ReceiptAuditAgent(auditor)
+        results = [agent.run(path, fixture=facts.get(path.name) if args.mock else None)[0] for path in args.image]
         render_html(results, args.output)
         getattr(backend, "close", lambda: None)()
 
