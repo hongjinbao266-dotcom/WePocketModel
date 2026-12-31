@@ -202,16 +202,18 @@ class ReceiptAuditor:
         result = self.backend.embed(image_content(image, _fact_text(fact)))
         return [float(x) for x in result["vector"]]
 
-    def _prepare_history(self) -> None:
+    def _prepare_history(self, *, exclude_id: str = "") -> None:
         if self._history_vectors:
             return
         for image, fact in self.history:
+            if exclude_id and fact.receipt_id == exclude_id:
+                continue
             self._history_vectors.append((fact, self._vector(image, fact)))
 
     def _retrieve(self, image: Path, fact: ReceiptFact) -> list[SimilarReceipt]:
-        if not self.history:
+        if not any(other.receipt_id != fact.receipt_id for _, other in self.history):
             return []
-        self._prepare_history()
+        self._prepare_history(exclude_id=fact.receipt_id)
         current = self._vector(image, fact)
         matches: list[SimilarReceipt] = []
         for other, vector in self._history_vectors:
