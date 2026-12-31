@@ -1,0 +1,5 @@
+__pycache__/
+tests/__pycache__/
+docs/receipt-report.html
+docs/receipt-report.json
+docs/receipt-report.csv

@@ -1,0 +1,11 @@
+{
+  "currency": "CNY",
+  "required_fields": ["merchant", "receipt_date", "amount", "currency", "category"],
+  "max_amount_by_category": {
+    "meals": 300,
+    "travel": 1000,
+    "office": 500,
+    "other": 200
+  },
+  "duplicate_review_threshold": 0.78
+}
