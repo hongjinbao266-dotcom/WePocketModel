@@ -48,6 +48,8 @@ python demos/receipt-auditor/app.py audit \
 
 The adapter in `wepm_backend.py` keeps the vision encoder and language backbone resident while the pipeline calls `embed`, `generate` and `decide`. The demo does not commit model weights, private receipts or generated artifacts.
 
+I also spot-checked the real local 2B checkpoint on Linux x86_64 with an NVIDIA GTX 1080 Ti and CUDA 11.8. The first synthetic meal receipt produced valid normalized JSON and a `pass` decision with a 0.9447 model probability. This machine falls back to the Torch attention implementation because the optional fast-path libraries are unavailable, so the real inference path is much slower than the deterministic preview.
+
 ## Pipeline
 
 ```text

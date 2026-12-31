@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import time
 from typing import Any
 
 from pipeline import AuditResult, ReceiptAuditor, ReceiptFact, SimilarReceipt, validate_policy
@@ -55,11 +56,15 @@ class ReceiptAuditAgent:
         status = "review"
         probabilities: dict[str, float] = {}
         reason = ""
+        started = time.perf_counter()
+        timings: dict[str, float] = {}
         state = "extract"
 
         for _ in range(self.max_steps):
             if state == "extract":
+                step_started = time.perf_counter()
                 fact = self.auditor.extract(image, fixture=fixture)
+                timings["extract_s"] = round(time.perf_counter() - step_started, 4)
                 trace.add("extract_receipt", "Extract normalized fields and a source quote", "validate_fields")
                 state = "validate_fields"
                 continue
@@ -78,7 +83,9 @@ class ReceiptAuditAgent:
 
             if state == "retrieve_evidence":
                 assert fact is not None
+                step_started = time.perf_counter()
                 similar = self.auditor._retrieve(image, fact)
+                timings["retrieve_s"] = round(time.perf_counter() - step_started, 4)
                 if similar:
                     trace.add("retrieve_similar_receipts", "Potential duplicate candidates require a second evidence check", "verify_duplicate")
                     state = "verify_duplicate"
@@ -94,7 +101,9 @@ class ReceiptAuditAgent:
 
             if state == "decide":
                 assert fact is not None
+                step_started = time.perf_counter()
                 status, probabilities, reason = self.auditor._decide(fact, findings, similar)
+                timings["decide_s"] = round(time.perf_counter() - step_started, 4)
                 confidence = max(probabilities.values(), default=0.0)
                 if confidence < 0.60:
                     trace.add("route_decision", f"Decision confidence {confidence:.2f} is below 0.60", "human_review")
@@ -129,7 +138,7 @@ class ReceiptAuditAgent:
             status=status,
             status_probabilities=probabilities,
             decision_reason=reason,
-            timings={},
+            timings={**timings, "total_s": round(time.perf_counter() - started, 4)},
             agent_trace=trace.to_dict(),
         )
         return result, trace
