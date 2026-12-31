@@ -209,6 +209,8 @@ class ReceiptAuditor:
             self._history_vectors.append((fact, self._vector(image, fact)))
 
     def _retrieve(self, image: Path, fact: ReceiptFact) -> list[SimilarReceipt]:
+        if not self.history:
+            return []
         self._prepare_history()
         current = self._vector(image, fact)
         matches: list[SimilarReceipt] = []
