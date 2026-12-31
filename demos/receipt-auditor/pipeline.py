@@ -236,6 +236,7 @@ class ReceiptAuditor:
             "questions": {
                 "q": {
                     "type": "choice",
+                    "instructions": "Choose exactly one audit outcome using the receipt facts and evidence below.",
                     "criteria": {
                         "pass": "All required fields and policy checks are acceptable",
                         "review": "A human should inspect an ambiguity, warning, or possible duplicate",
