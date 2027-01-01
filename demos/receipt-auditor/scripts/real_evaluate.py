@@ -70,6 +70,7 @@ def run(model: str, device: str, output: Path, images: list[Path] | None = None)
     field_hits = {name: 0 for name in FIELDS}
     field_total = 0
     valid_json = 0
+    complete_required_fields = 0
     status_hits = 0
     duplicate_total = 0
     duplicate_found = 0
@@ -80,8 +81,8 @@ def run(model: str, device: str, output: Path, images: list[Path] | None = None)
         field_total += len(FIELDS)
         for field in FIELDS:
             field_hits[field] += int(_same_field(field, getattr(result.facts, field), expected.get(field, "")))
-        valid = all(str(getattr(result.facts, field, "")).strip() for field in FIELDS)
-        valid_json += int(valid)
+        valid_json += int(isinstance(result.facts, ReceiptFact))
+        complete_required_fields += int(all(str(getattr(result.facts, field, "")).strip() for field in FIELDS))
         status_hits += int(result.status == expected.get("expected_status"))
         duplicate_of = expected.get("duplicate_of")
         if duplicate_of:
@@ -90,6 +91,12 @@ def run(model: str, device: str, output: Path, images: list[Path] | None = None)
         rows.append(result.to_dict())
 
     info = getattr(backend, "info", None)
+    confusion: dict[str, dict[str, int]] = {}
+    for result in results:
+        expected_status = str(manifest.get(Path(result.image).name, {}).get("expected_status", "unknown"))
+        actual_status = str(result.status)
+        confusion.setdefault(expected_status, {}).setdefault(actual_status, 0)
+        confusion[expected_status][actual_status] += 1
     report = {
         "model": getattr(info, "model_spec", model),
         "device": getattr(info, "device", device),
@@ -97,9 +104,11 @@ def run(model: str, device: str, output: Path, images: list[Path] | None = None)
         "samples": len(results),
         "wall_seconds": round(time.perf_counter() - started, 3),
         "valid_normalized_json_rate": round(valid_json / len(results), 4) if results else 0.0,
+        "complete_required_fields_rate": round(complete_required_fields / len(results), 4) if results else 0.0,
         "field_exact_match": {name: round(field_hits[name] / len(results), 4) if results else 0.0 for name in FIELDS},
         "field_micro_accuracy": round(sum(field_hits.values()) / field_total, 4) if field_total else 0.0,
         "status_accuracy": round(status_hits / len(results), 4) if results else 0.0,
+        "status_confusion": confusion,
         "duplicate_recall_at_3": round(duplicate_found / duplicate_total, 4) if duplicate_total else 0.0,
         "mean_total_seconds": round(sum(item.timings.get("total_s", 0.0) for item in results) / len(results), 3) if results else 0.0,
         "peak_gpu_allocated_gib": _gpu_peak_gib(),

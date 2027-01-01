@@ -27,6 +27,8 @@ python demos/receipt-auditor/scripts/real_evaluate.py \
   --output /tmp/receipt-real-evaluation.json
 ```
 
+在 GTX 1080 Ti、CUDA 11.8 上使用本地 2B 权重完成六张合成票据实测后，状态准确率为 1.0，字段微平均准确率为 0.9667，重复票据 Recall@3 为 1.0，PyTorch 峰值显存分配为 6.7472 GiB。平均端到端耗时约 202.6 秒，其中第一张票据包含历史向量预热。这些数据只反映合成样例，不能代表真实业务数据的总体准确率。
+
 ## 使用 WePocketModel 推理
 
 ```bash

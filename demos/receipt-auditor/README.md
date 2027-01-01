@@ -66,6 +66,8 @@ The adapter in `wepm_backend.py` keeps the vision encoder and language backbone 
 
 I also spot-checked the real local 2B checkpoint on Linux x86_64 with an NVIDIA GTX 1080 Ti and CUDA 11.8. The first synthetic meal receipt produced valid normalized JSON and a `pass` decision with a 0.9447 model probability. This machine falls back to the Torch attention implementation because the optional fast-path libraries are unavailable, so the real inference path is much slower than the deterministic preview.
 
+After regenerating the fixtures with a CJK-capable font, a six-receipt run on the same 2B checkpoint reached 1.0 status accuracy, 0.9667 field micro-accuracy, 1.0 duplicate Recall@3 and a 6.7472 GiB peak PyTorch allocation. Mean end-to-end time was 202.6 seconds per receipt, including the first-run history warm-up. These are synthetic-fixture measurements and do not establish general accuracy.
+
 ## Pipeline
 
 ```text
