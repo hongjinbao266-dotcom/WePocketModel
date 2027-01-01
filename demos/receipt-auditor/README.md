@@ -30,7 +30,7 @@ Run the deterministic evaluation to inspect the routing and retrieval metrics:
 python demos/receipt-auditor/scripts/evaluate.py
 ```
 
-The bundled six-case fixture reports status accuracy, duplicate Recall@3 and the number of Agent steps per receipt. The same evaluator can be pointed at a larger labeled fixture set when real WePM inference is enabled.
+The bundled six-case fixture reports status accuracy, duplicate Recall@3 and the number of Agent steps per receipt. The evaluator is intentionally small and can be extended with a larger labeled fixture set.
 
 To inspect the retrieval design, compare the hybrid score with single-signal and metadata-only baselines:
 
