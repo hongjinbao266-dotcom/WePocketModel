@@ -33,6 +33,11 @@ class Backend(Protocol):
     def decide(self, request: dict[str, Any], images: list[Path] = ()) -> dict[str, Any]: ...
 
 
+def _normalise_optional_text(value: Any) -> str:
+    text = str(value or "").strip()
+    return "" if text.casefold() in {"-", "—", "none", "null", "n/a", "na"} else text
+
+
 @dataclass(frozen=True)
 class ReceiptFact:
     merchant: str
@@ -46,12 +51,12 @@ class ReceiptFact:
     @classmethod
     def from_mapping(cls, data: dict[str, Any], *, receipt_id: str = "") -> "ReceiptFact":
         return cls(
-            merchant=str(data.get("merchant", "")).strip(),
-            receipt_date=str(data.get("receipt_date", "")).strip(),
+            merchant=_normalise_optional_text(data.get("merchant", "")),
+            receipt_date=_normalise_optional_text(data.get("receipt_date", "")),
             amount=float(data.get("amount", 0) or 0),
-            currency=str(data.get("currency", "CNY")).strip().upper(),
-            category=str(data.get("category", "unknown")).strip().lower(),
-            evidence=str(data.get("evidence", "")).strip(),
+            currency=_normalise_optional_text(data.get("currency", "CNY")).upper(),
+            category=_normalise_optional_text(data.get("category", "unknown")).lower(),
+            evidence=_normalise_optional_text(data.get("evidence", "")),
             receipt_id=str(data.get("receipt_id", receipt_id)),
         )
 

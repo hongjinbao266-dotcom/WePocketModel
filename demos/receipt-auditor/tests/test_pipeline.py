@@ -87,6 +87,10 @@ class ReceiptPipelineTests(unittest.TestCase):
         weights = {"semantic": 0.5, "lexical": 0.25, "merchant": 0.15, "amount": 0.05, "date": 0.05}
         self.assertAlmostEqual(weighted_retrieval_score(components, weights), 0.6)
 
+    def test_placeholder_date_is_normalized_to_missing(self):
+        fact = ReceiptFact.from_mapping({"merchant": "测试店", "receipt_date": "—", "amount": 88, "currency": "CNY", "category": "meals"})
+        self.assertEqual(fact.receipt_date, "")
+
 
 if __name__ == "__main__":
     unittest.main()
