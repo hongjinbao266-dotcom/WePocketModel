@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from pipeline import ReceiptAuditor, ReceiptFact, load_policy, validate_policy
+from pipeline import ReceiptAuditor, ReceiptFact, load_policy, validate_policy, weighted_retrieval_score
 
 
 class FakeBackend:
@@ -81,6 +81,11 @@ class ReceiptPipelineTests(unittest.TestCase):
         policy_file = self.root / "policy.json"
         policy_file.write_text('{"max_amount_by_category":{"meals":300}}', encoding="utf-8")
         self.assertEqual(load_policy(policy_file)["max_amount_by_category"]["meals"], 300)
+
+    def test_weighted_retrieval_score_is_interpretable(self):
+        components = {"semantic": 0.4, "lexical": 0.8, "merchant": 1.0, "amount": 0.0, "date": 1.0}
+        weights = {"semantic": 0.5, "lexical": 0.25, "merchant": 0.15, "amount": 0.05, "date": 0.05}
+        self.assertAlmostEqual(weighted_retrieval_score(components, weights), 0.6)
 
 
 if __name__ == "__main__":

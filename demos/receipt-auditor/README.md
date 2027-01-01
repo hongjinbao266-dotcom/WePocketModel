@@ -32,6 +32,22 @@ python demos/receipt-auditor/scripts/evaluate.py
 
 The bundled six-case fixture reports status accuracy, duplicate Recall@3 and the number of Agent steps per receipt. The same evaluator can be pointed at a larger labeled fixture set when real WePM inference is enabled.
 
+To inspect the retrieval design, compare the hybrid score with single-signal and metadata-only baselines:
+
+```bash
+python demos/receipt-auditor/scripts/retrieval_ablation.py
+```
+
+The report uses the same duplicate threshold and labels for every mode, so it exposes both duplicate Recall@3 and false alerts on non-duplicate receipts. The bundled fixture is a smoke test, so larger labeled data is needed to claim a difference between scoring modes.
+
+For a real checkpoint evaluation, keep one model resident and record field exact-match, valid normalized JSON rate, status accuracy, duplicate Recall@3, latency and peak GPU allocation:
+
+```bash
+python demos/receipt-auditor/scripts/real_evaluate.py \
+  --model checkpoints/local-2b --device cuda:0 \
+  --output /tmp/receipt-real-evaluation.json
+```
+
 ## Run with WePocketModel
 
 Download a local WePM checkpoint using the repository's normal inference setup, then run the same pipeline with a resident Transformers runtime. The 2B checkpoint is a practical starting point on an NVIDIA GPU with at least 8 GB of VRAM.
@@ -65,7 +81,7 @@ receipt image
 
 ## Evaluation plan
 
-The bundled synthetic manifest is intentionally small so the workflow is easy to reproduce. The evaluation script and fixtures are designed to report field exact-match/F1, duplicate Recall@K, decision confusion matrix, valid JSON rate, end-to-end latency and peak GPU memory as the fixture set grows. Preview results exercise the full pipeline without hiding errors behind a model call.
+The bundled synthetic manifest is intentionally small so the workflow is easy to reproduce. The evaluation scripts report field exact-match, duplicate Recall@K, valid JSON rate, status accuracy, end-to-end latency and peak GPU memory. Preview results exercise the full pipeline without hiding errors behind a model call.
 
 ## Data and licensing
 

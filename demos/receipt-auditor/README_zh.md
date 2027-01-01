@@ -19,6 +19,14 @@ python demos/receipt-auditor/app.py preview --output /tmp/receipt-report.html
 
 预览使用六张合成票据和确定性后端，不下载模型，也不访问网络。命令会同时生成 JSON 报告。预期可以看到两张咖啡票据被标为疑似重复，超出办公用品额度的票据被标为拒绝，缺少日期的票据被转人工复核。
 
+使用真实权重时可以运行完整评估。脚本会复用常驻模型，并记录字段精确匹配率、有效 JSON 比例、状态准确率、重复票据 Recall@3、端到端延迟和峰值显存。
+
+```bash
+python demos/receipt-auditor/scripts/real_evaluate.py \
+  --model checkpoints/local-2b --device cuda:0 \
+  --output /tmp/receipt-real-evaluation.json
+```
+
 ## 使用 WePocketModel 推理
 
 ```bash

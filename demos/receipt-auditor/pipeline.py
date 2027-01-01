@@ -18,6 +18,15 @@ from typing import Any, Protocol
 from engine import image_content
 
 
+DEFAULT_RETRIEVAL_WEIGHTS = {
+    "semantic": 0.55,
+    "lexical": 0.20,
+    "merchant": 0.15,
+    "amount": 0.05,
+    "date": 0.05,
+}
+
+
 class Backend(Protocol):
     def generate(self, content: list[dict[str, Any]], max_new_tokens: int = 256) -> dict[str, Any]: ...
     def embed(self, content: list[dict[str, Any]]) -> dict[str, Any]: ...
@@ -166,6 +175,22 @@ def _date_score(current: ReceiptFact, other: ReceiptFact) -> float:
     return 1.0 if distance == 0 else (0.5 if distance <= 2 else 0.0)
 
 
+def retrieval_components(current: ReceiptFact, other: ReceiptFact, semantic: float) -> dict[str, float]:
+    """Return interpretable signals used by the duplicate score."""
+    return {
+        "semantic": max(0.0, semantic),
+        "lexical": _lexical_score(current, other),
+        "merchant": float(current.merchant.casefold() == other.merchant.casefold()),
+        "amount": float(abs(current.amount - other.amount) < 0.01),
+        "date": _date_score(current, other),
+    }
+
+
+def weighted_retrieval_score(components: dict[str, float], weights: dict[str, float] | None = None) -> float:
+    chosen = weights or DEFAULT_RETRIEVAL_WEIGHTS
+    return sum(float(chosen.get(name, 0.0)) * float(value) for name, value in components.items())
+
+
 def _similar_reason(current: ReceiptFact, other: ReceiptFact, score: float, lexical: float, date_score: float) -> str:
     parts: list[str] = []
     if current.merchant.casefold() == other.merchant.casefold():
@@ -181,10 +206,17 @@ def _similar_reason(current: ReceiptFact, other: ReceiptFact, score: float, lexi
 
 
 class ReceiptAuditor:
-    def __init__(self, backend: Backend, policy: dict[str, Any], history: list[tuple[Path, ReceiptFact]] | None = None) -> None:
+    def __init__(
+        self,
+        backend: Backend,
+        policy: dict[str, Any],
+        history: list[tuple[Path, ReceiptFact]] | None = None,
+        retrieval_weights: dict[str, float] | None = None,
+    ) -> None:
         self.backend = backend
         self.policy = policy
         self.history = history or []
+        self.retrieval_weights = dict(retrieval_weights or DEFAULT_RETRIEVAL_WEIGHTS)
         self._history_vectors: list[tuple[ReceiptFact, list[float]]] = []
 
     def extract(self, image: Path, *, fixture: dict[str, Any] | None = None) -> ReceiptFact:
@@ -220,13 +252,10 @@ class ReceiptAuditor:
             if other.receipt_id == fact.receipt_id:
                 continue
             semantic = max(0.0, _cosine(current, vector))
-            lexical = _lexical_score(fact, other)
-            merchant = 1.0 if fact.merchant.casefold() == other.merchant.casefold() else 0.0
-            amount = 1.0 if abs(fact.amount - other.amount) < 0.01 else 0.0
-            date_score = _date_score(fact, other)
-            score = 0.55 * semantic + 0.20 * lexical + 0.15 * merchant + 0.05 * amount + 0.05 * date_score
+            components = retrieval_components(fact, other, semantic)
+            score = weighted_retrieval_score(components, self.retrieval_weights)
             if score >= float(self.policy.get("duplicate_review_threshold", 0.78)):
-                matches.append(SimilarReceipt(other.receipt_id, other.merchant, other.amount, other.receipt_date, round(score, 4), _similar_reason(fact, other, semantic, lexical, date_score)))
+                matches.append(SimilarReceipt(other.receipt_id, other.merchant, other.amount, other.receipt_date, round(score, 4), _similar_reason(fact, other, semantic, components["lexical"], components["date"])))
         return sorted(matches, key=lambda item: item.score, reverse=True)[:3]
 
     def _decide(self, fact: ReceiptFact, findings: list[Finding], similar: list[SimilarReceipt]) -> tuple[str, dict[str, float], str]:
