@@ -3,7 +3,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "workbench-preview.png"
-font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+font_path = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
+if not Path(font_path).exists():
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 try:
     title = ImageFont.truetype(font_path, 34)
     body = ImageFont.truetype(font_path, 19)
@@ -19,7 +21,7 @@ draw.text((44, 78), "Local multimodal extraction · hybrid retrieval · typed de
 cards = [
     ("receipt_01_meal.png", "REVIEW", "深圳湾咖啡店", "CNY 86.00", "Possible duplicate receipt", "#fff3bf", "#8d6b00"),
     ("receipt_04_office_over_limit.png", "REJECT", "南山办公用品", "CNY 688.00", "Amount exceeds office limit", "#ffe3e3", "#9b2c2c"),
-    ("receipt_06_missing_date.png", "REJECT", "深蓝打印店", "CNY 128.00", "Missing required date", "#ffe3e3", "#9b2c2c"),
+    ("receipt_06_missing_date.png", "REVIEW", "深蓝打印店", "CNY 128.00", "Missing required date", "#fff3bf", "#8d6b00"),
 ]
 for i, (name, status, merchant, total, reason, bg, fg) in enumerate(cards):
     x, y = 42, 140 + i * 235

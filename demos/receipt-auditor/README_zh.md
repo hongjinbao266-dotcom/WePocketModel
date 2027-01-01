@@ -17,7 +17,7 @@ python -m pip install -r demos/receipt-auditor/requirements.txt
 python demos/receipt-auditor/app.py preview --output /tmp/receipt-report.html
 ```
 
-预览使用六张合成票据和确定性后端，不下载模型，也不访问网络。命令会同时生成 JSON 报告。预期可以看到两张咖啡票据被标为疑似重复，超出办公用品额度的票据被标为拒绝，缺少日期的票据被标为拒绝。
+预览使用六张合成票据和确定性后端，不下载模型，也不访问网络。命令会同时生成 JSON 报告。预期可以看到两张咖啡票据被标为疑似重复，超出办公用品额度的票据被标为拒绝，缺少日期的票据被转人工复核。
 
 ## 使用 WePocketModel 推理
 

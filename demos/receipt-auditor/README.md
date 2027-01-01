@@ -22,7 +22,7 @@ python demos/receipt-auditor/app.py preview --output /tmp/receipt-report.html
 # open /tmp/receipt-report.html
 ```
 
-The command also writes `/tmp/receipt-report.json` and `/tmp/receipt-report.csv`. Expected examples include a duplicate `review` result for the two Shenzhen Bay coffee receipts, a `reject` result for the office receipt above the policy limit, and a `reject` result for the receipt with a missing date.
+The command also writes `/tmp/receipt-report.json` and `/tmp/receipt-report.csv`. Expected examples include a duplicate `review` result for the two Shenzhen Bay coffee receipts, a `reject` result for the office receipt above the policy limit, and a `review` result for the receipt with a missing date.
 
 Run the deterministic evaluation to inspect the routing and retrieval metrics:
 

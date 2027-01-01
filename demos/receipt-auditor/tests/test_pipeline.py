@@ -54,6 +54,21 @@ class ReceiptPipelineTests(unittest.TestCase):
         self.assertEqual(result.similar[0].receipt_id, "previous")
         self.assertGreaterEqual(result.similar[0].score, 0.78)
 
+    def test_history_cache_keeps_candidates_for_every_batch_item(self):
+        first_image = self.root / "first.png"
+        second_image = self.root / "second.png"
+        first_image.touch()
+        second_image.touch()
+        first = ReceiptFact("深圳湾咖啡店", "2026-12-18", 86.0, "CNY", "meals", "total", "first")
+        second = ReceiptFact("深圳湾咖啡店", "2026-12-18", 86.0, "CNY", "meals", "total", "second")
+        auditor = ReceiptAuditor(FakeBackend(), self.policy, [(first_image, first), (second_image, second)])
+
+        first_result = auditor.audit(first_image, fixture={"merchant": first.merchant, "receipt_date": first.receipt_date, "amount": first.amount, "currency": first.currency, "category": first.category, "evidence": first.evidence})
+        second_result = auditor.audit(second_image, fixture={"merchant": second.merchant, "receipt_date": second.receipt_date, "amount": second.amount, "currency": second.currency, "category": second.category, "evidence": second.evidence})
+
+        self.assertEqual([item.receipt_id for item in first_result.similar], ["second"])
+        self.assertEqual([item.receipt_id for item in second_result.similar], ["first"])
+
     def test_hard_policy_error_overrides_model_pass(self):
         image = self.root / "current.png"
         image.touch()
